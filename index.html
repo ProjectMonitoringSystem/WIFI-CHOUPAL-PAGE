@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Wi-Fi Choupal Survey Admin Dashboard</title>
+    <link rel="stylesheet" href="https://wifichoupal.cscspv.in/assets/vendor/bootstrap/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://wifichoupal.cscspv.in/assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://wifichoupal.cscspv.in/assets/css/style.css">
+    <link rel="stylesheet" href="https://wifichoupal.cscspv.in/assets/css/survey.css">
+    <link rel="stylesheet" href="https://wifichoupal.cscspv.in/assets/css/survey-details.css">
+
+    <style>
+        /* Clean light-theme enhancements */
+        .filter-grid {
+            display: grid !important;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .status-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 20px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .status-tabs .btn {
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-radius: 20px;
+        }
+        .badge-status {
+            padding: 5px 10px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+        }
+        .badge-pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+        .badge-approved { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+        .badge-rejected { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .lgd-code { font-family: monospace; font-weight: 600; color: #334155; }
+        .survey-table th {
+            background: #f1f5f9;
+            color: #1e293b;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            white-space: nowrap;
+            text-align: center;
+        }
+        .survey-table td { font-size: 0.86rem; }
+        .alert-note {
+            font-size: 0.82rem;
+            margin: 12px 20px 0;
+            padding: 8px 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="layout" id="layout">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="brand">
+                <img src="https://wifichoupal.cscspv.in/assets/images/digital-india-logo.jpg" alt="Digital India">
+                <img src="https://wifichoupal.cscspv.in/assets/images/wifi-choupal-logo.jpg" alt="CSC Wi-Fi Choupal">
+            </div>
+            <nav>
+                <ul class="sidebar-nav" data-coreui="navigation">
+                    <li class="nav-item">
+                        <a class="nav-link" href="https://wifichoupal.cscspv.in/admin/dashboard">
+                            <i class="nav-icon fa-solid fa-cubes"></i> Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-group active show">
+                        <a class="nav-link nav-group-toggle active show" href="#">
+                            <i class="nav-icon fa-solid fa-user-gear"></i> ONT/OLT Survey
+                        </a>
+                        <ul class="sidebar-nav nav-group-items">
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gpon">All Unique ONT/OLT Surveys</a></li>
+                            <!-- POINT 1: Separate Pending Queues -->
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponpendingdm">Pending from DM</a></li>
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponpendingstate">Pending from State</a></li>
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponpendingcenter">Pending from Central</a></li>
+                            <!-- Approved / Rejected -->
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponapprovedbydm">Approved By DM</a></li>
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponapprovedbystate">Approved By State</a></li>
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponapproved">Approved By Center</a></li>
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponrejectedbydm">Rejected By DM</a></li>
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponrejectedbystate">Rejected By State</a></li>
+                            <li class="nav-item"><a class="nav-link" href="https://wifichoupal.cscspv.in/admin/survey/gponrejected">Rejected By Center</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </nav>
+            <div class="help">
+                <i>♧</i>
+                <h3>Need Help?</h3>
+                <p>For any assistance, contact WiFichoupal Support</p>
+                <button id="supportBtn">Contact Support</button>
+            </div>
+        </aside>
+
+        <div class="overlay" id="overlay"></div>
+
+        <main>
+            <!-- Topbar -->
+            <header class="topbar navbar">
+                <div class="welcome"><strong>Welcome, Wi-Fi Choupal (State Login)</strong></div>
+                <div class="admin-wrap dropdown">
+                    <button class="admin dropdown-toggle" id="adminBtn" aria-expanded="false">
+                        <span><strong>CHHATTISGARH</strong><small>chhattisgarh@gmail.com</small></span>
+                    </button>
+                    <div class="admin-menu dropdown-menu dropdown-menu-end" id="adminMenu">
+                        <a class="dropdown-item" href="https://wifichoupal.cscspv.in/logout"
+                           onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                            <i class="bi bi-box-arrow-right"></i>&nbsp;<span>Logout</span>
+                        </a>
+                        <form id="logout-form" action="https://wifichoupal.cscspv.in/logout" method="POST" style="display:none;">
+                            <input type="hidden" name="_token" value="UGfVy0RdSV1QsNU65fMWUi4OfDmVVKdMunTqGtM4">
+                        </form>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <div class="survey-content container-fluid">
+                <nav class="survey-breadcrumb" aria-label="breadcrumb">
+                    <i class="bi bi-house-door"></i> Dashboard / <span id="pageBreadcrumb">ONT/OLT Survey (State View)</span>
+                </nav>
+
+                <section class="survey-card card">
+                    <div class="survey-title card-header">
+                        <i class="bi bi-card-checklist"></i>
+                        <div>
+                            <h1 id="pageTitle">ONT/OLT Survey – Unique GP Status Tracker</h1>
+                            <p id="pageSubtitle">Unique GP records by LGD Code • DM-rejected surveys are excluded from State pending queue</p>
+                        </div>
+                    </div>
+
+                    <!-- POINT 1: Quick Stage Tabs (Unique GP Counts) -->
+                    <div class="status-tabs" id="stageTabs">
+                        <button type="button" class="btn btn-outline-primary active" data-stage="ALL">All Unique GPs</button>
+                        <button type="button" class="btn btn-outline-warning" data-stage="PENDING_DM">Pending from DM</button>
+                        <button type="button" class="btn btn-outline-info" data-stage="PENDING_STATE">Pending from State</button>
+                        <button type="button" class="btn btn-outline-secondary" data-stage="PENDING_CENTER">Pending from Central</button>
+                        <button type="button" class="btn btn-outline-success" data-stage="APPROVED_CENTER">Approved by Center</button>
+                        <button type="button" class="btn btn-outline-danger" data-stage="REJECTED">Rejected (Any Level)</button>
+                    </div>
+
+                    <!-- Role & Validation Info Strip -->
+                    <div class="alert alert-light border alert-note">
+                        <i class="bi bi-info-circle text-primary"></i>
+                        <strong>Workflow Rules:</strong>
+                        DM-submitted surveys move directly to <strong>State Login</strong> (DM login shows only VLE surveys).
+                        Mobile App enforces final submission check before moving to the next GP.
+                    </div>
+
+                    <!-- Filter Form -->
+                    <form action="https://wifichoupal.cscspv.in/admin/survey/gponapprovedbydm" method="GET" class="filter-card" id="surveyFilterForm">
+                        <input type="hidden" id="ajax_center_status" value="1">
+
+                        <div class="filter-grid">
+                            <!-- State -->
+                            <select name="state_id" id="state_id" class="form-select">
+                                <option value="CHHATTISGARH" selected>CHHATTISGARH</option>
+                            </select>
+
+                            <!-- District -->
+                            <select name="district_id" id="district_id" class="form-select">
+                                <option value="">Select District</option>
+                            </select>
+
+                            <!-- Block -->
+                            <select name="block_id" id="block_id" class="form-select">
+                                <option value="">Select Block</option>
+                            </select>
+
+                            <!-- GP -->
+                            <select name="gp_id" id="gp_id" class="form-select">
+                                <option value="">Select GP</option>
+                            </select>
+
+                            <!-- POINT 2: Status-Wise Filter -->
+                            <select name="status" id="status_filter" class="form-select">
+                                <option value="">All Statuses</option>
+                                <option value="PENDING_DM">Pending from DM</option>
+                                <option value="PENDING_STATE">Pending from State</option>
+                                <option value="PENDING_CENTER">Pending from Central</option>
+                                <option value="APPROVED_CENTER">Approved by Center</option>
+                                <option value="REJECTED_DM">Rejected by DM</option>
+                                <option value="REJECTED_STATE">Rejected by State</option>
+                                <option value="REJECTED_CENTER">Rejected by Center</option>
+                            </select>
+
+                            <!-- POINT 6: LGD Code Search -->
+                            <input type="text" name="lgd_code" id="lgd_code" class="form-control" placeholder="Search LGD Code / GP">
+
+                            <!-- Date -->
+                            <input type="date" name="created_at" id="created_at" class="form-control" value="">
+                        </div>
+
+                        <div class="filter-actions d-flex flex-wrap gap-2">
+                            <button type="submit" class="filter-btn btn btn-primary">
+                                <i class="bi bi-funnel"></i> Apply Filter
+                            </button>
+                            <!-- POINT 2: Dynamic Filtered Export Button -->
+                            <a href="#" id="exportFilteredBtn" class="export-btn btn btn-success">
+                                <i class="bi bi-download"></i> Export Filtered Report
+                            </a>
+                            <button type="button" id="resetFiltersBtn" class="reset-btn btn btn-secondary">
+                                <i class="bi bi-arrow-counterclockwise"></i> Reset
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Data Table -->
+                    <div class="survey-table-wrap table-responsive">
+                        <table class="survey-table table table-hover align-middle" id="surveyTable">
+                            <thead>
+                                <tr>
+                                    <th>State</th>
+                                    <th>District</th>
+                                    <th>Block</th>
+                                    <th>GP</th>
+                                    <th>LGD Code</th>
+                                    <th>Source</th>
+                                    <th>DM Status</th>
+                                    <th>State Status</th>
+                                    <th>Central Status</th>
+                                    <th>Overall Stage</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="surveyRows">
+                                <!-- Backend note: Populate unique GPs (GROUP BY lgd_code). Replace placeholder LGD codes with official master values. -->
+                                <tr data-lgd="445001" data-dm="Approved" data-state="Pending" data-center="Pending" data-stage="PENDING_STATE">
+                                    <td class="text-center">CHHATTISGARH</td>
+                                    <td class="text-center">RAIPUR</td>
+                                    <td class="text-center">DHARSIWA</td>
+                                    <td class="text-center">MUJGAHAN</td>
+                                    <td class="text-center lgd-code">445001</td>
+                                    <td class="text-center">VLE</td>
+                                    <td class="text-center"><span class="badge-status badge-approved">Approved</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Pending</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">—</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Awaiting State</span></td>
+                                    <td class="text-center">
+                                        <a href="https://wifichoupal.cscspv.in/admin/survey/gponshow/vMjY5LwEBzXU6tu_e3Oho69iEIth" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                                <tr data-lgd="445002" data-dm="Approved" data-state="Pending" data-center="Pending" data-stage="PENDING_STATE">
+                                    <td class="text-center">CHHATTISGARH</td>
+                                    <td class="text-center">RAIPUR</td>
+                                    <td class="text-center">ABHANPUR</td>
+                                    <td class="text-center">CHANDI</td>
+                                    <td class="text-center lgd-code">445002</td>
+                                    <td class="text-center">VLE</td>
+                                    <td class="text-center"><span class="badge-status badge-approved">Approved</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Pending</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">—</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Awaiting State</span></td>
+                                    <td class="text-center">
+                                        <a href="https://wifichoupal.cscspv.in/admin/survey/gponshow/vMjb5rjY7in2ylZM1EXbRGShJ9kZ" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                                <tr data-lgd="445003" data-dm="Approved" data-state="Pending" data-center="Pending" data-stage="PENDING_STATE">
+                                    <td class="text-center">CHHATTISGARH</td>
+                                    <td class="text-center">BALODA BAZAR</td>
+                                    <td class="text-center">BHATAPARA</td>
+                                    <td class="text-center">CHICHPOL</td>
+                                    <td class="text-center lgd-code">445003</td>
+                                    <td class="text-center">DM</td>
+                                    <td class="text-center"><span class="badge-status badge-approved">Auto-Approved</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Pending</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">—</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Awaiting State</span></td>
+                                    <td class="text-center">
+                                        <a href="https://wifichoupal.cscspv.in/admin/survey/gponshow/vMjc4r4xj_pOwV698c1s2GiU_qIY" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                                <tr data-lgd="445004" data-dm="Approved" data-state="Approved" data-center="Pending" data-stage="PENDING_CENTER">
+                                    <td class="text-center">CHHATTISGARH</td>
+                                    <td class="text-center">RAJNANDGAON</td>
+                                    <td class="text-center">KHAIRAGARH</td>
+                                    <td class="text-center">KUMHI</td>
+                                    <td class="text-center lgd-code">445004</td>
+                                    <td class="text-center">VLE</td>
+                                    <td class="text-center"><span class="badge-status badge-approved">Approved</span></td>
+                                    <td class="text-center"><span class="badge-status badge-approved">Approved</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Pending</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Awaiting Center</span></td>
+                                    <td class="text-center">
+                                        <a href="https://wifichoupal.cscspv.in/admin/survey/gponshow/vMrW4bgXrDSCj9CPFGMZ3QpwRAxg" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                                <!-- POINT 6: Corrected District from BILASPUR -> GAURELLA-PENDRA-MARWAHI -->
+                                <tr data-lgd="445005" data-dm="Approved" data-state="Pending" data-center="Pending" data-stage="PENDING_STATE">
+                                    <td class="text-center">CHHATTISGARH</td>
+                                    <td class="text-center">GAURELLA-PENDRA-MARWAHI</td>
+                                    <td class="text-center">GAURELLA-1</td>
+                                    <td class="text-center">PITHAMPUR</td>
+                                    <td class="text-center lgd-code">445005</td>
+                                    <td class="text-center">VLE</td>
+                                    <td class="text-center"><span class="badge-status badge-approved">Approved</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Pending</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">—</span></td>
+                                    <td class="text-center"><span class="badge-status badge-pending">Awaiting State</span></td>
+                                    <td class="text-center">
+                                        <a href="https://wifichoupal.cscspv.in/admin/survey/gponshow/vc3e4Lrjw-wXjDQrenAtSbLXx97_" class="btn btn-sm btn-outline-primary">View</a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div id="rowCountText">Showing 0 unique GP records</div>
+                        <small class="text-muted">Unique key: <strong>LGD Code</strong> (deduplicated view)</small>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://wifichoupal.cscspv.in/assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    $(document).ready(function () {
+        const surveyType = "gpon_status";
+        const dataUrl = "/admin/survey/get-filter-options";
+        const exportBaseUrl = "https://wifichoupal.cscspv.in/admin/survey/exportall";
+        const centerStatus = $('#ajax_center_status').val();
+
+        // Build Export URL dynamically using all active filters (POINT 2)
+        function updateExportLink() {
+            const params = new URLSearchParams();
+            const state = $('#state_id').val();
+            const district = $('#district_id').val();
+            const block = $('#block_id').val();
+            const gp = $('#gp_id').val();
+            const status = $('#status_filter').val();
+            const lgd = $('#lgd_code').val().trim();
+            const createdAt = $('#created_at').val();
+
+            if (state) params.set('state_id', state);
+            if (district) params.set('district_id', district);
+            if (block) params.set('block_id', block);
+            if (gp) params.set('gp_id', gp);
+            if (status) params.set('status', status);
+            if (lgd) params.set('lgd_code', lgd);
+            if (createdAt) params.set('created_at', createdAt);
+
+            $('#exportFilteredBtn').attr('href', `${exportBaseUrl}?${params.toString()}`);
+        }
+
+        // Client-side unique GP check + DM-rejected exclusion + filtering
+        function applyTableRulesAndFilters(selectedStage = null) {
+            const stage = selectedStage || $('#stageTabs .btn.active').data('stage') || 'ALL';
+            const statusFilter = $('#status_filter').val();
+            const lgdSearch = $('#lgd_code').val().trim().toLowerCase();
+            const seenLgds = new Set();
+            let visibleCount = 0;
+
+            $('#surveyRows tr').each(function () {
+                const $row = $(this);
+                const lgd = String($row.data('lgd') || '').toLowerCase();
+                const gpText = $row.find('td').eq(3).text().trim().toLowerCase();
+                const dmStatus = String($row.data('dm') || '');
+                const rowStage = String($row.data('stage') || '');
+
+                // 1. Enforce unique LGD Code display (POINT 1 & 6)
+                if (lgd && seenLgds.has(lgd)) {
+                    $row.hide();
+                    return;
+                }
+                if (lgd) seenLgds.add(lgd);
+
+                // 2. Never show DM-Rejected rows inside Pending State tab (POINT 5 - Kindarwada fix)
+                if ((stage === 'PENDING_STATE' || statusFilter === 'PENDING_STATE') && dmStatus === 'Rejected') {
+                    $row.hide();
+                    return;
+                }
+
+                let show = true;
+                if (stage !== 'ALL') {
+                    if (stage === 'REJECTED') {
+                        show = rowStage.startsWith('REJECTED');
+                    } else {
+                        show = rowStage === stage;
+                    }
+                }
+                if (statusFilter && rowStage !== statusFilter) {
+                    show = false;
+                }
+                if (lgdSearch && !lgd.includes(lgdSearch) && !gpText.includes(lgdSearch)) {
+                    show = false;
+                }
+
+                $row.toggle(show);
+                if (show) visibleCount++;
+            });
+
+            $('#rowCountText').text(`Showing ${visibleCount} unique GP records`);
+            updateExportLink();
+        }
+
+        // Stage tab click
+        $('#stageTabs .btn').on('click', function () {
+            $('#stageTabs .btn').removeClass('active');
+            $(this).addClass('active');
+            applyTableRulesAndFilters($(this).data('stage'));
+        });
+
+        // Live filter & export URL updates
+        $('#status_filter, #state_id, #district_id, #block_id, #gp_id, #created_at').on('change', function () {
+            applyTableRulesAndFilters();
+        });
+        $('#lgd_code').on('input', function () {
+            applyTableRulesAndFilters();
+        });
+
+        // Reset button
+        $('#resetFiltersBtn').on('click', function () {
+            $('#district_id, #block_id, #gp_id, #status_filter, #lgd_code, #created_at').val('');
+            $('#stageTabs .btn').removeClass('active').first().addClass('active');
+            applyTableRulesAndFilters('ALL');
+        });
+
+        // Cascading Dropdown AJAX (preserved from your portal)
+        function updateDropdown(targetId, type, dependencyData) {
+            let payload = { survey_type: surveyType, type: type, ...dependencyData };
+            if (centerStatus !== '') payload.center_status = centerStatus;
+
+            return $.ajax({
+                url: dataUrl,
+                type: "GET",
+                data: payload,
+                success: function (data) {
+                    let dropdown = $('#' + targetId);
+                    let currentValue = dropdown.val();
+                    dropdown.empty().append(`<option value="">Select ${type.toUpperCase()}</option>`);
+                    $.each(data, function (index, value) {
+                        dropdown.append(`<option value="${value}">${value}</option>`);
+                    });
+                    if (currentValue) dropdown.val(currentValue);
+                }
+            });
+        }
+
+        if ($('#state_id').val()) {
+            updateDropdown('district_id', 'district', { state_id: $('#state_id').val() });
+        }
+
+        $('#district_id').on('change', function () {
+            $('#block_id').empty().append('<option value="">Select BLOCK</option>');
+            $('#gp_id').empty().append('<option value="">Select GP</option>');
+            if ($(this).val()) {
+                updateDropdown('block_id', 'block', { state_id: $('#state_id').val(), district_id: $(this).val() });
+            }
+            updateExportLink();
+        });
+
+        $('#block_id').on('change', function () {
+            $('#gp_id').empty().append('<option value="">Select GP</option>');
+            if ($(this).val()) {
+                updateDropdown('gp_id', 'gp', { state_id: $('#state_id').val(), district_id: $('#district_id').val(), block_id: $(this).val() });
+            }
+            updateExportLink();
+        });
+
+        // Initialize on page load
+        applyTableRulesAndFilters('ALL');
+    });
+    </script>
+</body>
+
+</html>
